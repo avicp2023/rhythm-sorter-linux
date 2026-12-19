@@ -1,103 +1,38 @@
-name: Build Rhythm Sorter for Linux
+name: Publish last verified Rhythm Sorter package
 
 on:
   push:
     branches:
       - main
     paths:
-      - "sorter/**"
       - ".github/workflows/rhythm-sorter-linux.yml"
-      - "NOTICE.md"
-  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build-deb:
+  publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out this repository
-        uses: actions/checkout@v4
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-          cache: gradle
-
-      - name: Fetch pinned Rhythm engine source
+      - name: Download the last verified Debian package
         shell: bash
         run: |
           set -euo pipefail
-          git clone https://github.com/a0527198150-del/rhythm-windows.git /tmp/rhythm-source
-          git -C /tmp/rhythm-source checkout 13f7f3ec0ceb01ff34446a09988cf852492ca230
+          mkdir -p dist
+          curl --fail --show-error --location --retry 3 \
+            "https://github.com/avicp2023/budget-manager/releases/download/rhythm-sorter-linux-build-6/rhythm-sorter_1.0.1-1_amd64.deb" \
+            --output dist/rhythm-sorter_1.0.1-1_amd64.deb
+          echo "b0cb279e00d9fae65cf0fc66600f961e423aabdc7c49d82eaaaa2e79e7f42772  dist/rhythm-sorter_1.0.1-1_amd64.deb" | sha256sum --check -
 
-      - name: Assemble Linux sorter source tree
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd /tmp/rhythm-source
-          cp -a "$GITHUB_WORKSPACE/sorter" ./sorter
-          mkdir -p sorter/src/main/kotlin/com/elchanan/rhythm/desktop/audio
-          mkdir -p sorter/src/main/resources/models
-          cp desktop/src/main/kotlin/com/elchanan/rhythm/desktop/audio/Analyzer.kt sorter/src/main/kotlin/com/elchanan/rhythm/desktop/audio/
-          cp desktop/src/main/kotlin/com/elchanan/rhythm/desktop/audio/Models.kt sorter/src/main/kotlin/com/elchanan/rhythm/desktop/audio/
-          cp -a desktop/src/main/resources/models/. sorter/src/main/resources/models/
-          # Use a minimal JVM-only settings file; the full upstream desktop
-          # project is Windows-focused and not needed for the sorter package.
-          cat > settings.gradle.kts <<'EOF'
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          rootProject.name = "RhythmSorterLinux"
-          include(":engine")
-          include(":sorter")
-          EOF
-          cat > build.gradle.kts <<'EOF'
-          plugins {
-              id("org.jetbrains.kotlin.jvm") version "1.9.24" apply false
-          }
-          EOF
-          chmod +x ./gradlew
-
-      - name: Run engine tests and build Debian package
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd /tmp/rhythm-source
-          ./gradlew --no-daemon --stacktrace :engine:test :sorter:packageDeb
-
-      - name: Upload Debian package as workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: rhythm-sorter-linux-deb
-          path: /tmp/rhythm-source/sorter/build/distributions/*.deb
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Publish downloadable GitHub release
+      - name: Publish a separate release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          pkg="$(find /tmp/rhythm-source/sorter/build/distributions -maxdepth 1 -name '*.deb' -print -quit)"
-          test -n "$pkg"
-          tag="rhythm-sorter-linux-build-${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" "$pkg" \
+          gh release create rhythm-sorter-linux-v1.0.1 \
+            dist/rhythm-sorter_1.0.1-1_amd64.deb \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Rhythm Sorter Linux build ${GITHUB_RUN_NUMBER}" \
-            --notes "Automatically built for Linux x86-64. Upstream Rhythm source pinned to 13f7f3ec0ceb01ff34446a09988cf852492ca230. See NOTICE.md for licensing details."
+            --title "Rhythm Sorter Linux v1.0.1" \
+            --latest \
+            --notes "חבילת v1.0.1 המאומתת מהבנייה המוצלחת האחרונה במאגר המקורי. קובץ ה־DEB הועתק כפי שהוא ונבדק מול SHA-256 המקורי.\n\nThis is the last verified v1.0.1 Debian package from the previous repository. The binary is republished unchanged and checked against its original SHA-256 digest. The upstream Rhythm source is currently unavailable for a fresh anonymous build; see NOTICE.md for licensing details."
