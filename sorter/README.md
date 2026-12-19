@@ -12,9 +12,7 @@
 קובץ קיים אינו נדרס. כאשר יש שם כפול, נוצר שם חלופי.
 
 ### בנייה
-תהליך GitHub Actions משתמש במנוע Rhythm הנעול ל־commit `13f7f3ec0ceb01ff34446a09988cf852492ca230`, מוסיף את מנתח השמע ואת קובצי המודל, מריץ בדיקות ובונה חבילת Debian עצמאית למערכת Linux x86-64.
-
-תוצר צפוי: `rhythm-sorter_1.0.1-1_amd64.deb`.
+קוד רכיב המיון נמצא כאן, אך מנוע Rhythm וקובצי המודל נשלפים ממאגר חיצוני הנעול ל־commit `13f7f3ec0ceb01ff34446a09988cf852492ca230`. המאגר החיצוני אינו נגיש כרגע לבנייה אנונימית. לכן חבילת v1.0.1 שב־Releases היא החבילה האחרונה שנבנתה בהצלחה בעבר והועתקה ללא שינוי; היא נבדקה מול טביעת SHA-256 המקורית.
 
 ## English
 A small Linux desktop application that scans a music folder, analyzes tracks with the Rhythm audio-analysis engine, and **copies** them into mood folders. Original files are not moved or changed.
@@ -28,6 +26,4 @@ A small Linux desktop application that scans a music folder, analyzes tracks wit
 Existing destination files are never overwritten. A unique filename is used when a name already exists.
 
 ### Build
-The GitHub Actions workflow pins the Rhythm engine source to commit `13f7f3ec0ceb01ff34446a09988cf852492ca230`, supplies its analyzer and models to this module, runs engine tests, and creates a self-contained Debian package for x86-64 Linux.
-
-Expected output: `rhythm-sorter_1.0.1-1_amd64.deb`.
+The sorter component is in this repository. The Rhythm engine and model assets are fetched from an upstream repository pinned to commit `13f7f3ec0ceb01ff34446a09988cf852492ca230`, but that upstream repository is currently unavailable for anonymous checkout. The v1.0.1 package on Releases is the last previously successful build, republished unchanged and checked against its original SHA-256 digest.
